@@ -8,6 +8,55 @@ import urllib.request
 from scrapscript import *
 
 
+class ScrapReplTests(unittest.TestCase):
+    def test_assignment_and_last_result(self) -> None:
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+
+        repl = ScrapRepl()
+        stdout = StringIO()
+        stderr = StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            self.assertFalse(repl.push("n = 3"))
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertFalse(repl.push("n+1"))
+            self.assertFalse(repl.push("_ * 2"))
+        self.assertEqual(stdout.getvalue(), "4\n8\n")
+        self.assertEqual(stderr.getvalue(), "")
+
+    def test_multiline_continuation(self) -> None:
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+
+        repl = ScrapRepl()
+        stdout = StringIO()
+        stderr = StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            self.assertTrue(repl.push("1 +"))
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertEqual(stderr.getvalue(), "")
+            self.assertFalse(repl.push("2"))
+        self.assertEqual(stdout.getvalue(), "3\n")
+        self.assertEqual(stderr.getvalue(), "")
+
+    def test_undefined_name_recovery(self) -> None:
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+
+        repl = ScrapRepl()
+        stdout = StringIO()
+        stderr = StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            self.assertFalse(repl.push("n = 3"))
+            self.assertFalse(repl.push("missing"))
+            self.assertEqual(stdout.getvalue(), "")
+            error_output = stderr.getvalue()
+            self.assertIn("missing", error_output)
+            self.assertFalse(repl.push("n+1"))
+        self.assertEqual(stdout.getvalue(), "4\n")
+        self.assertEqual(stderr.getvalue(), error_output)
+
+
 class PeekableTests(unittest.TestCase):
     def test_can_create_peekable(self) -> None:
         Peekable(iter([1, 2, 3]))
